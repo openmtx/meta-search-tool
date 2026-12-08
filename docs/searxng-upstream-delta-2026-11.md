@@ -388,3 +388,33 @@ Python build artifacts).
 
 No changes were made to `docs/SPEC.md`, engine code, `TASKS.md`, or
 `DECISIONS.md` as part of this research.
+
+---
+
+## 2026-12-06 follow-up — post-v0.5 upstream delta
+
+Research date: **2026-12-08**. Upstream head moved from `de722ab1` (2026-11-12)
+to `4101794` (2026-12-06): **58 commits**, ~94 files. Most of the diff is
+`searx.data` refreshes, l10n, PyPI/frontend bumps, and CI/config cleanup.
+Relevant changes:
+
+| Area | Upstream change | Borrow? |
+|---|---|---|
+| **Google** | `cf3c20177` replaces the WML/Nokia-UA request with normal `/search` + `adtest=on`/`adtest-useragent=SAMSUNG-GT-S5230`/`adtest=preview`, direct HTTPS links, `curl_cffi` `FORBID_REUSE` | **No.** A curl probe with the same URL/UA still returned HTTP 403 from this network. Our public-CSE path remains the supported keyless route. |
+| **DuckDuckGo** | `2d500cb6b` switches DDG engines to `impersonate="firefox"` and keys the vqd cache by impersonation; `219b63b20` skips web results with no link | **Mostly no.** Our parser already skips linkless results. Firefox TLS impersonation is the blocker; Go stdlib cannot match it without a `utls` transport. Reconfirms the v0.5 CAPTCHA decision. |
+| **DuckDuckGo web** | `a7163d091` stops setting `default_headers=False` | No; our engine uses the HTML POST path, not `duckduckgo_web`. |
+| **Brave** | `e8c749a30` marks Brave-web inactive because results use URL cloaking; `a3a114c84` follow-up | No; `mst` uses the keyed Brave **API**, not Brave HTML. |
+| **Result types** | `3aa24311a` handles `None` text fields in `result_types/_base.py` | No direct port (Go strings have no `None`), but it validates the v0.5 normalization decision. |
+| **Online processor** | `8db8dcca1` fixes Accept-Language emulation with curl_cffi default headers | No; our transport sets headers explicitly. |
+| **New engines** | `ecosystems` (packages, contact-email required, inactive), `nuget` (packages, disabled), `purili` (general/news/images, disabled+inactive), `authentic.inbeta.cc` (general/blogs, disabled+inactive) | **Watchlist only.** `nuget`/`ecosystems` could fit a future IT/packages vertical; `purili`/`authentic` are inactive. None belongs in the current general/academic/reference roadmap. |
+| **Developer APIs** | `pkg.go.dev` switched to its official JSON API; `exaapi` gained publication-date filters | Optional future developer vertical; `mst` ships neither engine. |
+
+**Conclusion:** no release-blocking or high-value port from this window. The
+v0.5 decisions (retire Google scrape, detect DDG/Mojeek blocks, API-first)
+remain correct. The only plausible future additions are package/developer
+verticals (`nuget`, `ecosystems`, `pkg.go.dev`), which need a SPEC category and
+product decision before implementation.
+
+**Verification:** upstream clone `tmp/opencode/searxng-ref`, `git log
+de722ab1..4101794`; Google adtest probe → HTTP 403; our repo is at v0.6.1
+(proxy support), with v0.5.0 upstream-alignment changes already shipped.
